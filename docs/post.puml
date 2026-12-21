@@ -1,0 +1,25 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide footbox
+actor Пользователь as U
+participant Интерфейс as F
+participant API as A
+database PostgreSQL as D
+U -> F: Выбрать карточку поста
+F -> A: GET /api/posts/{post_id}\nX-Auth-Token
+A -> A: Проверить токен
+break Токен отсутствует или недействителен
+A --> F: 403, Необходимо авторизоваться
+F --> U: Необходимо авторизоваться
+end
+A -> D: Найти пост по id
+D --> A: Пост или пустой результат
+alt Пост не найден
+A --> F: 404, Такого поста не существует
+F --> U: Такого поста не существует
+else Пост найден
+A --> F: Объект поста
+F --> U: Дата, заголовок, фото или заглушка, текст
+end
+@enduml

@@ -1,0 +1,4 @@
+-r requirements.txt
+httpx2==2.18.1
+coverage==7.18.0
+openapi-spec-validator==0.9.0

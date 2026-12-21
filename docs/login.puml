@@ -1,0 +1,30 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide footbox
+actor Пользователь as U
+participant Интерфейс as F
+participant API as A
+database PostgreSQL as D
+U -> F: Ввести логин и пароль, нажать Login
+F -> F: Проверить заполнение полей,\nдлину и символы логина
+break Ошибка проверки
+F --> U: Показать ошибку под полем
+end
+F -> A: POST /api/login (username, password)
+break Отсутствует обязательное поле
+A --> F: 400, critical
+F --> U: Ошибка. Попробуйте еще раз позже
+end
+A -> D: Найти пользователя по логину
+D --> A: Данные пользователя или пустой результат
+A -> A: Проверить пароль
+alt Неверные данные
+A --> F: 401, Invalid credentials.
+F --> U: Проверьте логин и пароль
+else Успешный вход
+A -> A: Выдать токен
+A --> F: id, username, token, roles
+F --> U: Открыть блог
+end
+@enduml

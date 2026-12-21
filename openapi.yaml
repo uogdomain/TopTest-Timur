@@ -1,17 +1,19 @@
 openapi: 3.0.3
 info:
-  title: 'TopTest: локальный API'
-  version: 1.0.0
-  description: API блога TopTest.
+  title: TopTest
+  version: 1.1.0
+  description: Данные хранятся до остановки сервера. Зарегистрируйтесь, выполните вход и вставьте token
+    в Authorize без префикса Bearer. Создайте пост и используйте его id в запросах по ID.
 servers:
-- url: http://localhost:8000
-  description: Локальный адрес API
+- url: /
+  description: Текущий локальный сервер
 tags:
 - name: Регистрация
 - name: Вход
 - name: Создание поста
 - name: Блог
 - name: Страница поста
+- name: Сервис
 paths:
   /api/registration:
     post:
@@ -35,18 +37,18 @@ paths:
                   type: string
                   minLength: 3
                   maxLength: 20
-                  example: Тимур
+                  example: Тест
                 lastName:
                   type: string
                   minLength: 3
                   maxLength: 20
-                  example: Исаулов
+                  example: Примеров
                 username:
                   type: string
                   minLength: 3
                   maxLength: 20
                   pattern: ^[A-Za-z0-9]+$
-                  example: timur128
+                  example: demo128
                 phone:
                   type: string
                   pattern: ^[+][0-9]{11}$
@@ -62,12 +64,14 @@ paths:
                   writeOnly: true
                   minLength: 8
                   maxLength: 12
-                  pattern: ^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9А-Яа-яЁё\s]).{8,12}$
+                  pattern: ^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!-\/:-@\[-`{-~]).{8,12}$
                   example: Demo128!
-                  description: Пароль от 8 до 12 символов, обязательно буква латиницы, цифра, спецсимвол, буквы в разном регистре
+                  description: Пароль от 8 до 12 символов, обязательно буква латиницы, цифра, спецсимвол,
+                    буквы в разном регистре
                 image:
                   type: string
                   format: binary
+                  description: PNG, JPG или JPEG до 2 МБ и 24 мегапикселей. Можно оставить пустым.
             example:
               firstName: Тест
               lastName: Примеров
@@ -104,11 +108,12 @@ paths:
                         - inactive
               example:
                 item:
-                  id: 128
-                  username: timur128
+                  id: 1
+                  username: demo128
                   status: active
         '400':
-          description: 'Ошибка регистрации. 1: не заполнено обязательное поле, 2: не уникальный логин, 3: не заполнено ни одно поле.'
+          description: Код 1 обозначает пропуск или неверное значение поля, 2 означает занятый логин или
+            телефон, 3 относится к пустой форме.
           content:
             application/json:
               schema:
@@ -152,14 +157,19 @@ paths:
                     - path: firstName
                       message: Это значение не должно быть пустым
                       code: '1'
+                  summary: Пропуск имени
                 case2:
                   value:
                     error: validation unsuccessful
                     code: 400
                     message:
                     - path: username
-                      message: Предоставленное имя пользователя "goshgosh" не является уникальным, предоставленный телефон "+89778019999" не является уникальным
+                      message: Предоставленное имя пользователя "demo128" не является уникальным
                       code: '2'
+                    - path: phone
+                      message: Предоставленный телефон "+79000000000" не является уникальным
+                      code: '2'
+                  summary: Заняты логин и телефон
                 case3:
                   value:
                     error: validation unsuccessful
@@ -168,6 +178,7 @@ paths:
                     - path: form
                       message: Это значение не должно быть пустым
                       code: '3'
+                  summary: Пустая форма
       tags:
       - Регистрация
       security: []
@@ -197,7 +208,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
               example:
-                id: 128
+                id: 1
                 username: demo128
                 token: example-token-not-valid
                 roles:
@@ -238,9 +249,9 @@ paths:
             schema:
               $ref: '#/components/schemas/CreatePostRequest'
             example:
-              title: Первый пост
-              description: Заметка о практике
-              content: Проверяем локальный блог.
+              title: Первая запись
+              description: Короткое описание
+              content: Текст моей публикации.
       responses:
         '200':
           description: Публикация создана
@@ -250,14 +261,12 @@ paths:
                 $ref: '#/components/schemas/CreatePostResponse'
               example:
                 item:
-                  id: 101
-                  title: Первый пост
-                  description: Заметка о практике
-                  content: Проверяем локальный блог.
-                  authorId: 128
-                  mainImage:
-                    id: 5
-                    cdnUrl: http://localhost:8000/media/5.jpg
+                  id: 1
+                  title: Первая запись
+                  description: Короткое описание
+                  content: Текст моей публикации.
+                  authorId: 1
+                  mainImage: null
                   createdAt: '2026-12-17T04:00:00Z'
         '400':
           description: Ошибка валидации публикации
@@ -294,20 +303,20 @@ paths:
                 items:
                   $ref: '#/components/schemas/Post'
               example:
-              - id: 101
+              - id: 2
                 title: Первый пост
                 description: Заметка о практике
                 content: Проверяем локальный блог.
-                authorId: 128
+                authorId: 1
                 mainImage:
-                  id: 5
-                  cdnUrl: http://localhost:8000/media/5.jpg
+                  id: 1
+                  cdnUrl: http://127.0.0.1:8000/media/00000000000000000000000000000001.jpg
                 createdAt: '2026-12-17T04:00:00Z'
-              - id: 100
+              - id: 1
                 title: Без фото
                 description: Заметка о практике
                 content: Проверяем локальный блог.
-                authorId: 128
+                authorId: 1
                 mainImage: null
                 createdAt: '2026-12-17T03:00:00Z'
         '403':
@@ -339,7 +348,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
-        example: 101
+        example: 1
         description: ID публикации.
       responses:
         '200':
@@ -349,14 +358,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Post'
               example:
-                id: 101
-                title: Первый пост
-                description: Заметка о практике
-                content: Проверяем локальный блог.
-                authorId: 128
-                mainImage:
-                  id: 5
-                  cdnUrl: http://localhost:8000/media/5.jpg
+                id: 1
+                title: Первая запись
+                description: Короткое описание
+                content: Текст моей публикации.
+                authorId: 1
+                mainImage: null
                 createdAt: '2026-12-17T04:00:00Z'
         '403':
           description: Токен отсутствует или недействителен
@@ -378,6 +385,155 @@ paths:
                 error: critical
                 code: 404
                 message: Такого поста не существует
+    put:
+      tags:
+      - Страница поста
+      operationId: updatePost
+      summary: Изменить свой пост
+      description: Доступно только автору. Укажите все три поля. Без нового файла обложка сохранится.
+        Для удаления выберите removeImage.
+      security:
+      - XAuthToken: []
+      parameters:
+      - name: post_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        example: 1
+        description: ID публикации.
+      responses:
+        '200':
+          description: Пост изменён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+              example:
+                id: 1
+                title: Обновлённая запись
+                description: Короткое описание
+                content: Текст моей публикации.
+                authorId: 1
+                mainImage: null
+                createdAt: '2026-12-17T04:00:00Z'
+        '403':
+          description: Нет действующего токена или пост принадлежит другому пользователю.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                noToken:
+                  summary: Нет действующего токена
+                  value:
+                    error: Необходимо авторизоваться
+                    code: 403
+                    message: No API token provided or is not valid
+                notOwner:
+                  summary: Чужой пост
+                  value:
+                    error: Доступ запрещён
+                    message: Только автор может изменять или удалять пост
+                    code: 403
+        '404':
+          description: Публикация не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                error: critical
+                code: 404
+                message: Такого поста не существует
+        '400':
+          description: Ошибка валидации публикации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostValidationError'
+              example:
+                message: Невозможно создать пост, заполните поля
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpdatePostRequest'
+    delete:
+      tags:
+      - Страница поста
+      operationId: deletePost
+      summary: Удалить свой пост
+      description: Доступно только автору.
+      security:
+      - XAuthToken: []
+      parameters:
+      - name: post_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        example: 1
+        description: ID публикации.
+      responses:
+        '403':
+          description: Нет действующего токена или пост принадлежит другому пользователю.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                noToken:
+                  summary: Нет действующего токена
+                  value:
+                    error: Необходимо авторизоваться
+                    code: 403
+                    message: No API token provided or is not valid
+                notOwner:
+                  summary: Чужой пост
+                  value:
+                    error: Доступ запрещён
+                    message: Только автор может изменять или удалять пост
+                    code: 403
+        '404':
+          description: Публикация не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                error: critical
+                code: 404
+                message: Такого поста не существует
+        '204':
+          description: Пост удалён
+  /health:
+    get:
+      tags:
+      - Сервис
+      operationId: health
+      summary: Проверить работу API
+      responses:
+        '200':
+          description: Сервер доступен
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+              example:
+                status: ok
 components:
   securitySchemes:
     XAuthToken:
@@ -436,18 +592,21 @@ components:
           type: string
           minLength: 1
           maxLength: 40
+          example: Первая запись
         description:
           type: string
           minLength: 1
           maxLength: 100
+          example: Короткое описание
         content:
           type: string
           minLength: 1
           maxLength: 1000
+          example: Текст моей публикации.
         image:
           type: string
           format: binary
-          description: Необязательный файл PNG, JPG или JPEG, не более 2 МБ.
+          description: PNG, JPG или JPEG до 2 МБ и 24 мегапикселей. Можно оставить пустым.
     CreatePostResponse:
       type: object
       required:
@@ -500,7 +659,8 @@ components:
               minimum: 1
             cdnUrl:
               type: string
-              description: Локальный адрес изображения.
+              description: Ссылка на изображение на текущем сервере. В примере указан стандартный порт
+                8000.
         createdAt:
           type: string
           format: date-time
@@ -526,3 +686,33 @@ components:
         message:
           type: string
           example: Невозможно создать пост, заполните поля
+    UpdatePostRequest:
+      type: object
+      required:
+      - title
+      - description
+      - content
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 40
+          example: Обновлённая запись
+        description:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Короткое описание
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          example: Текст моей публикации.
+        image:
+          type: string
+          format: binary
+          description: PNG, JPG или JPEG до 2 МБ и 24 мегапикселей. Можно оставить пустым.
+        removeImage:
+          type: boolean
+          default: false
+          description: Удалить старую обложку без загрузки новой.

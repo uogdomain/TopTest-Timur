@@ -4,3 +4,15 @@ __pycache__/
 .env.*
 !.env.example
 uploads/
+.coverage*
+htmlcov/
+.ruff_cache/
+.pytest_cache/
+.local/
+*.log
+*.key
+*.pem
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
