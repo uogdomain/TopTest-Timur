@@ -6,8 +6,6 @@ info:
 servers:
 - url: http://localhost:8000
   description: Локальный адрес API
-- url: https://virtserver.swaggerhub.com/debil-48d/TopTest_Timur/1.0.0
-  description: SwaggerHub Auto Mocking
 tags:
 - name: Регистрация
 - name: Вход
