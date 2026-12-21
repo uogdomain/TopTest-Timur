@@ -12,6 +12,23 @@ TopTest - учебное веб-приложение для публикации
 - ER-диаграмма базы данных: [исходник draw.io](docs/TopTest-ER-BW.drawio) и [изображение PNG](docs/TopTest-ER-BW.png).
 - [Проект в Jira](https://sorrow13soul.atlassian.net/jira/software/projects/TOP/boards/2/backlog): задачи, критерии готовности и диаграммы последовательностей PlantUML.
 
+## API
+
+В текущем каркасе объявлен маршрут `GET /health`. Следующие методы описаны в [OpenAPI](openapi.yaml), но пока не реализованы:
+
+| Метод | Назначение |
+| --- | --- |
+| `POST /api/registration` | Регистрация пользователя |
+| `POST /api/login` | Вход и получение токена |
+| `POST /api/createPost` | Создание публикации |
+| `GET /api/posts` | Получение ленты |
+| `GET /api/posts/{post_id}` | Просмотр отдельной публикации |
+
+## Макеты интерфейса
+
+- [Основные макеты в Figma](https://www.figma.com/design/ZpSzxjH7EY8XRuM8SYDtYr/Untitled?node-id=8-69)
+- [Макет ленты в Figma](https://www.figma.com/design/sUdhuMVYbTlwytLLlCb96D)
+
 ## Локальный запуск
 
 Откройте корневую папку репозитория в Windows PowerShell. Создайте виртуальное окружение, установите зависимости и запустите сервер:
