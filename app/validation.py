@@ -14,7 +14,12 @@ PASSWORD = "Пароль от 8 до 12 символов, обязательно
 
 def value(fields, key):
     raw = fields.get(key)
-    if not isinstance(raw, str) or not raw.isprintable() or not raw.strip():
+    if not isinstance(raw, str) or not raw.strip():
+        return ""
+    if key == "content":
+        raw = raw.replace("\r\n", "\n").replace("\r", "\n")
+        return raw if raw.replace("\n", "").isprintable() else ""
+    if not raw.isprintable():
         return ""
     return raw.strip() if key in ("firstName", "lastName") else raw
 

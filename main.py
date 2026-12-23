@@ -1,10 +1,9 @@
 import os
 import re
-import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
+import psycopg
 import uvicorn
 import yaml
 from dotenv import load_dotenv
@@ -16,22 +15,33 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from swagger_ui_bundle import swagger_ui_path
 
 from app import auth, posts
+from app.db import migrate
 from app.errors import ApiError
-from app.store import MemoryStore
+from app.localdb import database, secret
+from app.store import PostgresStore
 
 ROOT = Path(__file__).resolve().parent
 CONTRACT = ROOT / "openapi.yaml"
 
 
-@asynccontextmanager
-async def lifespan(app):
-    with TemporaryDirectory(prefix="toptest-") as directory:
-        app.state.store = MemoryStore(Path(directory))
-        app.state.key = secrets.token_bytes(32)
-        yield
+load_dotenv(ROOT / ".env")
 
 
-def create_app():
+def create_app(url=None, home=None, db_port=None):
+    data = Path(home or os.getenv("TOPTEST_HOME") or ROOT / ".local").resolve()
+    db_url = os.getenv("DATABASE_URL", "") if url is None else url
+    port = db_port or int(os.getenv("TOPTEST_DB_PORT", "55432"))
+
+    @asynccontextmanager
+    async def lifespan(app):
+        media = data / "media"
+        media.mkdir(parents=True, exist_ok=True)
+        with database(data, db_url, port) as dsn:
+            migrate(dsn)
+            app.state.store = PostgresStore(dsn, media)
+            app.state.key = secret(data / "token.key")
+            yield
+
     schema = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
     api = FastAPI(title="TopTest", docs_url=None, redoc_url=None, lifespan=lifespan)
     api.openapi = lambda: schema
@@ -50,7 +60,7 @@ def create_app():
         return JSONResponse(exc.body, status_code=exc.status)
 
     @api.get("/", include_in_schema=False)
-    def home():
+    def index():
         return RedirectResponse("/docs")
 
     @api.get("/docs", include_in_schema=False)
@@ -73,8 +83,12 @@ def create_app():
         return FileResponse(CONTRACT, media_type="application/yaml")
 
     @api.get("/health")
-    def health():
-        return {"status": "ok"}
+    def health(request: Request):
+        try:
+            request.app.state.store.check()
+        except psycopg.Error as exc:
+            raise ApiError(503, "База данных недоступна") from exc
+        return {"status": "ok", "database": "PostgreSQL"}
 
     @api.get("/media/{path}", name="media", include_in_schema=False)
     def media(request: Request, path: str):
@@ -93,7 +107,6 @@ def create_app():
 
 app = create_app()
 if __name__ == "__main__":
-    load_dotenv(ROOT / ".env")
     port = int(os.getenv("TOPTEST_PORT", "8000"))
     print(f"Swagger UI: http://127.0.0.1:{port}/docs", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=port)

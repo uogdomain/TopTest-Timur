@@ -1,112 +1,123 @@
-"""Данные одного запуска. Все изменения выполняются под общей блокировкой."""
+"""Хранилище TopTest. Каждая операция записи использует одну транзакцию."""
 
-from datetime import UTC, datetime
-from itertools import count
-from threading import RLock
-from uuid import uuid4
-
+from .db import connect
 from .errors import ApiError, field_error, not_found, registration_error
+from .media import transaction
+
+SELECT_POST = """
+    SELECT p.id, p.title, p.description, p.content, p.author_id AS "authorId",
+           p.created_at AS "createdAt",
+           CASE WHEN i.id IS NOT NULL THEN
+               json_build_object('id', i.id, 'path', i.local_path)
+           END AS "mainImage"
+      FROM posts p LEFT JOIN images i ON i.id=p.main_image_id
+"""
 
 
-class MemoryStore:
-    def __init__(self, directory):
+def fetch(conn, identifier, author=None, *, lock=False):
+    query = SELECT_POST + " WHERE p.id=%s"
+    if lock:
+        query += " FOR UPDATE OF p"
+    row = conn.execute(query, (identifier,)).fetchone()
+    if not row:
+        raise not_found()
+    if author is not None and row["authorId"] != author:
+        raise ApiError(
+            403, "Только автор может изменять или удалять пост", "Доступ запрещён"
+        )
+    return row
+
+
+def duplicate_errors(conn, data):
+    rows = conn.execute(
+        "SELECT username,phone FROM users WHERE username=%s OR phone=%s",
+        (data["username"], data["phone"]),
+    ).fetchall()
+    errors = []
+    for key, label in (
+        ("username", "Предоставленное имя пользователя"),
+        ("phone", "Предоставленный телефон"),
+    ):
+        if any(row[key] == data[key] for row in rows):
+            message = f'{label} "{data[key]}" не является уникальным'
+            errors.append(field_error(key, message, "2"))
+    return errors
+
+
+class PostgresStore:
+    def __init__(self, url, directory):
+        self.url = url
         self.directory = directory
-        self.lock = RLock()
-        self.users = {}
-        self.phones = set()
-        self.posts = {}
-        self.post_ids = count(1)
-        self.image_ids = count(1)
 
-    def _save_image(self, image):
-        if image is None:
-            return None
-        raw, fmt = image
-        filename = uuid4().hex + (".png" if fmt == "PNG" else ".jpg")
-        (self.directory / filename).write_bytes(raw)
-        return {"id": next(self.image_ids), "path": filename}
-
-    def _remove_image(self, image):
-        if image:
-            (self.directory / image["path"]).unlink(missing_ok=True)
+    def check(self):
+        with connect(self.url) as conn:
+            conn.execute("SELECT id FROM users LIMIT 0")
+            conn.execute(SELECT_POST + " LIMIT 0")
 
     def register(self, data, avatar):
-        with self.lock:
-            errors = []
-            for key, values, label in (
-                ("username", self.users, "Предоставленное имя пользователя"),
-                ("phone", self.phones, "Предоставленный телефон"),
-            ):
-                if data[key] in values:
-                    message = f'{label} "{data[key]}" не является уникальным'
-                    errors.append(field_error(key, message, "2"))
-            if errors:
-                raise registration_error(errors)
-            public = {
-                "id": len(self.users) + 1,
-                "username": data["username"],
-                "status": "active",
-            }
-            self.users[data["username"]] = {
-                **data,
-                **public,
-                "avatar": self._save_image(avatar),
-            }
-            self.phones.add(data["phone"])
-            return public
+        with transaction(self) as (conn, files):
+            row = conn.execute(
+                """
+                INSERT INTO users (username, phone, first_name, last_name,
+                                   birth_day, password_hash, avatar_id)
+                VALUES (%(username)s, %(phone)s, %(firstName)s, %(lastName)s,
+                        %(birthDay)s, %(password_hash)s, %(avatar)s)
+                ON CONFLICT DO NOTHING RETURNING id, username, status
+                """,
+                {**data, "avatar": files.add(conn, avatar)},
+            ).fetchone()
+            if not row:
+                raise registration_error(duplicate_errors(conn, data))
+            return row
 
     def account(self, username):
-        with self.lock:
-            user = self.users.get(username)
-            return user.copy() if user else None
+        with connect(self.url) as conn:
+            return conn.execute(
+                "SELECT id, username, password_hash, status, avatar_id FROM users WHERE username=%s",
+                (username,),
+            ).fetchone()
 
     def create(self, author, fields, photo):
-        with self.lock:
-            identifier = next(self.post_ids)
-            post = {
-                **fields,
-                "id": identifier,
-                "authorId": author,
-                "createdAt": datetime.now(UTC),
-                "mainImage": self._save_image(photo),
-            }
-            self.posts[identifier] = post
-            return post
+        with transaction(self) as (conn, files):
+            row = conn.execute(
+                """
+                INSERT INTO posts(author_id, title, description, content, main_image_id)
+                VALUES(%(author)s, %(title)s, %(description)s, %(content)s, %(image)s)
+                RETURNING id
+                """,
+                {**fields, "author": author, "image": files.add(conn, photo)},
+            ).fetchone()
+            return fetch(conn, row["id"])
 
     def feed(self):
-        with self.lock:
-            return sorted(
-                self.posts.values(),
-                key=lambda p: (p["createdAt"], p["id"]),
-                reverse=True,
-            )
+        with connect(self.url) as conn:
+            return conn.execute(
+                SELECT_POST + " ORDER BY p.created_at DESC, p.id DESC"
+            ).fetchall()
 
     def get(self, identifier, author=None):
-        with self.lock:
-            post = self.posts.get(identifier)
-            if not post:
-                raise not_found()
-            if author is not None and post["authorId"] != author:
-                raise ApiError(
-                    403,
-                    "Только автор может изменять или удалять пост",
-                    "Доступ запрещён",
-                )
-            return post
+        with connect(self.url) as conn:
+            return fetch(conn, identifier, author)
 
     def update(self, identifier, author, fields, photo, remove):
-        with self.lock:
-            old = self.get(identifier, author)
-            image = old["mainImage"]
-            if photo or remove:
-                image = self._save_image(photo)
-                self._remove_image(old["mainImage"])
-            updated = {**old, **fields, "mainImage": image}
-            self.posts[identifier] = updated
-            return updated
+        with transaction(self) as (conn, files):
+            old = fetch(conn, identifier, author, lock=True)["mainImage"]
+            previous = old["id"] if old else None
+            image = files.add(conn, photo) if photo or remove else previous
+            conn.execute(
+                """
+                UPDATE posts SET title=%(title)s, description=%(description)s,
+                    content=%(content)s, main_image_id=%(image)s WHERE id=%(id)s
+                """,
+                {**fields, "id": identifier, "image": image},
+            )
+            if image != previous:
+                files.discard(conn, previous)
+            return fetch(conn, identifier)
 
     def delete(self, identifier, author):
-        with self.lock:
-            old = self.get(identifier, author)
-            self._remove_image(old["mainImage"])
-            del self.posts[identifier]
+        with transaction(self) as (conn, files):
+            old = fetch(conn, identifier, author, lock=True)["mainImage"]
+            conn.execute("DELETE FROM posts WHERE id=%s", (identifier,))
+            if old:
+                files.discard(conn, old["id"])
