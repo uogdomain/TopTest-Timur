@@ -6,9 +6,12 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import ProxyHandler, build_opener
 
 from playwright.sync_api import sync_playwright
+
+from app.localdb import database
 
 
 def check_page(page, base):
@@ -61,15 +64,29 @@ def check_page(page, base):
     run("GET", target, 404, post["id"])
 
 
-def main():
+def free_port():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
+        return sock.getsockname()[1]
+
+
+def main():
+    with TemporaryDirectory() as tmp, database(Path(tmp), port=free_port()) as url:
+        run_server(tmp, url)
+
+
+def run_server(tmp, url):
+    port = free_port()
     base = f"http://127.0.0.1:{port}"
     server = subprocess.Popen(
         [sys.executable, "main.py"],
         cwd=Path(__file__).parent,
-        env={**os.environ, "TOPTEST_PORT": str(port)},
+        env={
+            **os.environ,
+            "TOPTEST_PORT": str(port),
+            "TOPTEST_HOME": tmp,
+            "DATABASE_URL": url,
+        },
     )
     try:
         client = build_opener(ProxyHandler({}))
