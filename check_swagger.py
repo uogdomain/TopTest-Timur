@@ -70,12 +70,12 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def main():
+def main(check=check_page):
     with TemporaryDirectory() as tmp, database(Path(tmp), port=free_port()) as url:
-        run_server(tmp, url)
+        run_server(tmp, url, check)
 
 
-def run_server(tmp, url):
+def run_server(tmp, url, check=check_page):
     port = free_port()
     base = f"http://127.0.0.1:{port}"
     server = subprocess.Popen(
@@ -106,7 +106,7 @@ def run_server(tmp, url):
                 headless=True, executable_path=os.getenv("CHROMIUM")
             )
             try:
-                check_page(browser.new_page(), base)
+                check(browser.new_page(), base)
             finally:
                 browser.close()
     finally:

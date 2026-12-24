@@ -9,7 +9,7 @@ import yaml
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from swagger_ui_bundle import swagger_ui_path
@@ -21,6 +21,7 @@ from app.localdb import database, secret
 from app.store import PostgresStore
 
 ROOT = Path(__file__).resolve().parent
+FRONTEND = ROOT / "frontend"
 CONTRACT = ROOT / "openapi.yaml"
 
 
@@ -45,10 +46,12 @@ def create_app(url=None, home=None, db_port=None):
     schema = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
     api = FastAPI(title="TopTest", docs_url=None, redoc_url=None, lifespan=lifespan)
     api.openapi = lambda: schema
-    api.add_middleware(
-        TrustedHostMiddleware,
-        allowed_hosts=["localhost", "127.0.0.1", "testserver", "[::1]"],
-    )
+    hosts = ["localhost", "127.0.0.1", "testserver", "[::1]"]
+    if name := os.getenv("CODESPACE_NAME"):
+        domain = os.getenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
+        hosts.append(f"{name}-{os.getenv('TOPTEST_PORT', '8000')}.{domain}")
+    api.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+    api.mount("/assets", StaticFiles(directory=FRONTEND), name="assets")
     api.include_router(auth.router)
     api.include_router(posts.router)
     api.mount(
@@ -60,8 +63,16 @@ def create_app(url=None, home=None, db_port=None):
         return JSONResponse(exc.body, status_code=exc.status)
 
     @api.get("/", include_in_schema=False)
+    @api.get("/login", include_in_schema=False)
+    @api.get("/registration", include_in_schema=False)
+    @api.get("/blog", include_in_schema=False)
+    @api.get("/posts/new", include_in_schema=False)
+    @api.get("/posts/{post_id}", include_in_schema=False)
+    @api.get("/posts/{post_id}/edit", include_in_schema=False)
     def index():
-        return RedirectResponse("/docs")
+        return FileResponse(
+            FRONTEND / "index.html", headers={"Cache-Control": "no-store"}
+        )
 
     @api.get("/docs", include_in_schema=False)
     def docs():
@@ -109,4 +120,6 @@ app = create_app()
 if __name__ == "__main__":
     port = int(os.getenv("TOPTEST_PORT", "8000"))
     print(f"Swagger UI: http://127.0.0.1:{port}/docs", flush=True)
-    uvicorn.run(app, host="127.0.0.1", port=port)
+    print(f"TopTest: http://127.0.0.1:{port}/", flush=True)
+    host = "0.0.0.0" if os.getenv("CODESPACE_NAME") else "127.0.0.1"
+    uvicorn.run(app, host=host, port=port)
