@@ -7,3 +7,5 @@ PyJWT==2.15.1
 PyYAML==6.0.5
 python-dotenv==1.2.4
 swagger-ui-bundle==1.1.0
+psycopg[binary]==3.3.10
+pgserver==0.1.4

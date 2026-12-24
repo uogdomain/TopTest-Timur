@@ -1,0 +1,32 @@
+from pathlib import Path
+
+import psycopg
+from psycopg.rows import dict_row
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def connect(url):
+    return psycopg.connect(
+        url, row_factory=dict_row, connect_timeout=5, options="-c timezone=UTC"
+    )
+
+
+def migrate(url):
+    """Каждый файл применяется однократно, в общей транзакции под блокировкой."""
+    with connect(url) as conn:
+        conn.execute("SELECT pg_advisory_xact_lock(79162301)")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS schema_migrations (
+                name text PRIMARY KEY, applied_at timestamptz DEFAULT now()
+            )
+        """)
+        applied = {
+            row["name"] for row in conn.execute("SELECT name FROM schema_migrations")
+        }
+        for path in sorted((ROOT / "migrations").glob("*.sql")):
+            if path.name not in applied:
+                conn.execute(path.read_text(encoding="utf-8"))
+                conn.execute(
+                    "INSERT INTO schema_migrations(name) VALUES(%s)", (path.name,)
+                )
