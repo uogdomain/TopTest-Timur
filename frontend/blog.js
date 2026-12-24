@@ -1,3 +1,4 @@
+import { editor, actions } from './editor.js';
 import { api, app, session, media, fallback } from './common.js';
 
 function frame(feed = false) {
@@ -77,6 +78,7 @@ export function detail(post) {
   title.textContent = post.title;
   title.after(cover(post, false));
   article.querySelector('.content').textContent = post.content;
+  if (post.authorId === session.id) actions(article, post, problem);
   window.scrollTo(0, 0);
 }
 
@@ -84,11 +86,17 @@ export async function blog(path) {
   try {
     if (!session) throw Object.assign(new Error('Необходимо авторизоваться'), { status: 403, expired: true });
     if (path === '/blog') return await feed();
+    if (path === '/posts/new') return editor(frame(), null, detail, problem);
     const id = path.split('/')[2];
     if (!/^[0-9]+$/.test(id)) throw Object.assign(new Error('Такого поста не существует'), { status: 404 });
     const main = frame();
     main.textContent = 'Загрузка…';
     const post = await api('posts/' + id);
+    if (path.endsWith('/edit')) {
+      if (post.authorId !== session.id)
+        return problem({ status: 403, message: 'Только автор может изменять или удалять пост' });
+      return editor(main, post, detail, problem);
+    }
     detail(post);
   } catch (e) {
     problem(e);
