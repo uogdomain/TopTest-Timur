@@ -1,0 +1,28 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide footbox
+actor Пользователь as U
+participant Интерфейс as F
+participant API as A
+database PostgreSQL as D
+U -> F: Открыть блог
+F -> A: GET /api/posts с X-Auth-Token
+A -> A: Проверить токен
+break Нет действующего токена
+A --> F: 403, Необходимо авторизоваться
+F --> U: Необходимо авторизоваться
+end
+A -> D: Получить посты с фото и без фото\nпо убыванию даты создания
+D --> A: Результат выборки
+A --> F: 200, массив постов
+alt Нет постов
+F --> U: Показать пустой блог
+else Есть посты
+F -> F: Подставить заглушки вместо отсутствующих фото
+F --> U: Показать по две карточки в ряд со скроллом
+U -> F: Выбрать карточку
+F -> F: Открыть /posts/{post_id} по ID карточки
+ref over F,A: GET /api/posts/{post_id} (TOP-48)
+end
+@enduml

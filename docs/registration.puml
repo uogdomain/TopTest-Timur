@@ -1,0 +1,28 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide footbox
+actor Пользователь as U
+participant Интерфейс as F
+participant API as A
+database PostgreSQL as D
+U -> F: Заполнить форму регистрации
+F -> F: Проверить обязательные поля, длину,\nвозраст, телефон и пароль
+break Данные некорректны
+F --> U: Показать ошибки под полями
+end
+F -> A: POST /api/registration
+A -> A: Проверить данные
+A -> D: Проверить уникальность логина и телефона
+D --> A: Результат проверки
+alt Ошибка регистрации
+A --> F: 400, список ошибок с path и code
+F --> U: Показать ошибки под полями
+else Данные корректны
+A -> D: Создать пользователя с хешем пароля
+D --> A: id, username, status
+A --> F: item {id, username, status}
+U -> F: Нажать на значок ключа
+F --> U: Показать введённые логин и пароль
+end
+@enduml
