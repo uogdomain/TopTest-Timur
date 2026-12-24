@@ -1,5 +1,6 @@
 """HTTP и PostgreSQL. Временный кластер не использует БД приложения или .env."""
 
+import os
 import socket
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -96,6 +97,41 @@ class ApiTests(unittest.TestCase):
             self.client.get("/health").json(),
             {"status": "ok", "database": "PostgreSQL"},
         )
+
+    def test_browser_pages(self):
+        for path in (
+            "/",
+            "/login",
+            "/registration",
+            "/blog",
+            "/posts/new",
+            "/posts/1",
+            "/posts/1/edit",
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("/assets/app.js", response.text)
+        self.assertIn(
+            "javascript", self.client.get("/assets/app.js").headers["content-type"]
+        )
+        self.assertEqual(self.client.get("/api/missing").status_code, 404)
+        self.assertEqual(self.client.get("/assets/.env").status_code, 404)
+
+    def test_codespace_host(self):
+        settings = {
+            "CODESPACE_NAME": "test-space",
+            "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "app.github.dev",
+            "TOPTEST_PORT": "8000",
+        }
+        with patch.dict(os.environ, settings):
+            app = create_app(self.url, self.home)
+        with TestClient(app) as client:
+            for name, status in (("test-space", 200), ("another", 400)):
+                response = client.get(
+                    "/", headers={"host": f"{name}-8000.app.github.dev"}
+                )
+                self.assertEqual(response.status_code, status)
 
     def test_account_and_login(self):
         registered = self.register()
