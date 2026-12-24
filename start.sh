@@ -30,5 +30,28 @@ case "${1:-serve}" in
             run_python check_frontend.py --screenshots .local/screenshots
         fi
         ;;
-    *) echo "bash start.sh [serve|db|unit|qa]" >&2; exit 2 ;;
+    allure)
+        for tool in java npx; do
+            command -v "$tool" >/dev/null || { echo "Для Allure требуется $tool" >&2; exit 1; }
+        done
+        if [ -z "${CHROMIUM:-}" ]; then
+            run_python -m playwright install chromium
+        fi
+        results=.local/allure-results
+        report=.local/allure-report
+        mkdir -p "$results"
+        # Даже при ошибке установки зависимостей прошлый прогон не попадёт в отчёт.
+        rm -f -- "$results"/*-result.json
+        status=0
+        # Сохраняем отчёт и при падении теста. Код завершения pytest передаём вызывающему.
+        "$runner" run --python 3.12 --with-requirements requirements-allure.txt \
+            python -m pytest -q test_validation.py test_unit.py test_api.py qa_allure.py \
+            --alluredir="$results" --clean-alluredir --allure-no-capture || status=$?
+        compgen -G "$results/*-result.json" >/dev/null || { echo "Нет результатов Allure" >&2; exit 1; }
+        npx --yes --package=allure-commandline@2.46.2 allure generate "$results" \
+            --single-file --clean --lang ru --name "TopTest" -o "$report"
+        echo "Allure: $report/index.html"
+        exit "$status"
+        ;;
+    *) echo "bash start.sh [serve|db|unit|qa|allure]" >&2; exit 2 ;;
 esac
