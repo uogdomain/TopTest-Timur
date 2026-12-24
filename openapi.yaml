@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: TopTest
-  version: 1.1.0
-  description: Данные хранятся до остановки сервера. Зарегистрируйтесь, выполните вход и вставьте token
+  version: 1.2.0
+  description: Аккаунты и посты сохраняются в локальной PostgreSQL. Зарегистрируйтесь, выполните вход и вставьте token
     в Authorize без префикса Bearer. Создайте пост и используйте его id в запросах по ID.
 servers:
 - url: /
@@ -517,7 +517,7 @@ paths:
       tags:
       - Сервис
       operationId: health
-      summary: Проверить работу API
+      summary: Проверить работу API и подключение к PostgreSQL
       responses:
         '200':
           description: Сервер доступен
@@ -527,13 +527,29 @@ paths:
                 type: object
                 required:
                 - status
+                - database
                 properties:
+                  database:
+                    type: string
+                    enum: [PostgreSQL]
                   status:
                     type: string
                     enum:
                     - ok
               example:
                 status: ok
+                database: PostgreSQL
+        '503':
+          description: База данных недоступна
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: База данных недоступна
 components:
   securitySchemes:
     XAuthToken:
