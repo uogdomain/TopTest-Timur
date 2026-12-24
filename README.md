@@ -4,6 +4,8 @@ TopTest позволяет зарегистрироваться, войти в �
 
 [Демонстрация по шагам](docs/demo.md) · [Результаты проверок](docs/coverage.md) · [История коммитов](https://github.com/uogdomain/TopTest-Timur/commits/main/)
 
+**Показ без интернета.** [Скачайте проект одним архивом](https://github.com/uogdomain/TopTest-Timur/archive/refs/heads/main.zip), полностью распакуйте его и откройте `Demo.html` из корня папки. В меню доступны видео с таймкодами, интерактивный Allure, PDF, Word, график и снимки проверок. Для запуска самого блога используйте [Codespaces](#github-codespaces) или локальную среду.
+
 | Материал | Что открыть |
 | --- | --- |
 | Разработка и тестирование блога | [PDF](docs/materials/TopTest_report.pdf) · [Word](https://github.com/uogdomain/TopTest-Timur/raw/refs/heads/main/docs/materials/TopTest_report.docx) · Allure на стр. 8, PostgreSQL на стр. 9 |
@@ -13,7 +15,7 @@ TopTest позволяет зарегистрироваться, войти в �
 | PostgreSQL | [Запрос](docs/posts.sql) · [Выборка до и после перезапуска](docs/materials/PostgreSQL.txt) · [Проверка по времени запуска](docs/materials/PostgreSQL.png) |
 | Спринт | [Доска Jira](https://sorrow13soul.atlassian.net/jira/software/projects/TOP/boards/2) · [График сгорания](docs/materials/TopTest_burndown.png) |
 
-Для просмотра Allure распакуйте ZIP и откройте `index.html` в браузере. В папке `playwright` находятся снимки шагов. Для просмотра отчёта установка программ не требуется.
+В распакованном проекте отчёт открывается кнопкой **Allure** в `Demo.html` или напрямую из `docs/materials/Allure.html`. Если скачали только архив тестов, распакуйте его и откройте `index.html`. В папке `playwright` находятся снимки шагов.
 
 ## Локальный запуск
 
