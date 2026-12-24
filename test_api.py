@@ -1,10 +1,15 @@
-"""Интеграционные тесты API с пустым хранилищем на каждый тест."""
+"""HTTP и PostgreSQL. Временный кластер не использует БД приложения или .env."""
 
+import socket
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import jwt
+import psycopg
 import yaml
 from argon2 import PasswordHasher
 from fastapi.openapi.utils import get_openapi
@@ -12,8 +17,17 @@ from fastapi.testclient import TestClient
 from openapi_spec_validator import validate
 from PIL import Image
 
+from app.db import connect
+from app.localdb import database
 from main import create_app
 from test_validation import VALID
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
 
 POST = {"title": "Мой пост", "description": "Коротко", "content": "Полный текст"}
 
@@ -25,10 +39,19 @@ def photo(fmt="PNG"):
 
 
 class ApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.home = Path(cls.enterClassContext(TemporaryDirectory()))
+        cls.url = cls.enterClassContext(database(cls.home, port=free_port()))
+        cls.app = create_app(cls.url, cls.home)
+        cls.client = cls.enterClassContext(TestClient(cls.app))
+
     def setUp(self):
-        self.app = create_app()
-        self.client = self.enterContext(TestClient(self.app))
         self.store = self.app.state.store
+        with connect(self.url) as conn:
+            conn.execute("TRUNCATE posts, users, images RESTART IDENTITY")
+        for f in self.store.directory.iterdir():
+            f.unlink()
 
     def register(self, data=None, image=None):
         data = VALID if data is None else data
@@ -71,7 +94,7 @@ class ApiTests(unittest.TestCase):
         )
         self.assertEqual(
             self.client.get("/health").json(),
-            {"status": "ok"},
+            {"status": "ok", "database": "PostgreSQL"},
         )
 
     def test_account_and_login(self):
@@ -87,7 +110,7 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(
             PasswordHasher().verify(row["password_hash"], VALID["password"])
         )
-        self.assertIsNone(row["avatar"])
+        self.assertIsNone(row["avatar_id"])
         result = self.login()
         self.assertEqual(result.status_code, 200)
         account = result.json()
@@ -122,7 +145,13 @@ class ApiTests(unittest.TestCase):
             self.assertEqual([e["path"] for e in errors], paths)
             self.assertTrue(all(e["code"] == "2" for e in errors))
 
-        self.assertEqual(len(self.store.users), 1)
+        with connect(self.url) as conn:
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"], 1
+            )
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) AS n FROM images").fetchone()["n"], 0
+            )
         self.assertEqual(list(self.store.directory.iterdir()), [])
 
     def test_simultaneous_registration(self):
@@ -143,7 +172,11 @@ class ApiTests(unittest.TestCase):
             )
             self.assertEqual(result.status_code, 200)
 
-            name = self.store.account(data["username"])["avatar"]["path"]
+            with connect(self.url) as conn:
+                name = conn.execute(
+                    "SELECT local_path FROM images JOIN users ON images.id=users.avatar_id WHERE username=%s",
+                    (data["username"],),
+                ).fetchone()["local_path"]
             self.assertEqual((self.store.directory / name).read_bytes(), body)
 
     def test_bad_image(self):
@@ -308,6 +341,25 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.get(path, headers=h).status_code, 404)
         self.assertEqual(self.client.delete(path, headers=h).status_code, 404)
 
+    def test_delete_image_with_post(self):
+        h = self.token()
+        post = self.send(h, image=("cover.png", photo(), "image/png")).json()["item"]
+        url = post["mainImage"]["cdnUrl"]
+        self.assertEqual(self.client.get(url).content, photo())
+        deleted = self.client.delete(f"/api/posts/{post['id']}", headers=h)
+        self.assertEqual(deleted.status_code, 204)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        with connect(self.url) as conn:
+            self.assertIsNone(conn.execute("SELECT id FROM images").fetchone())
+
+    def test_health_unavailable(self):
+        with patch(
+            "app.store.connect", side_effect=psycopg.OperationalError("offline")
+        ):
+            result = self.client.get("/health")
+        self.assertEqual(result.status_code, 503)
+        self.assertEqual(result.json(), {"message": "База данных недоступна"})
+
     def test_invalid_update_keeps_original(self):
         h = self.token()
         post = self.send(h).json()["item"]
@@ -352,15 +404,41 @@ class ApiTests(unittest.TestCase):
                 },
             )
 
-    def test_new_process_has_no_data(self):
-        h = self.token()
-        self.send(h)
-        with TestClient(create_app()) as new:
-            self.assertEqual(new.get("/api/posts", headers=h).status_code, 403)
+
+class RestartTests(unittest.TestCase):
+    def test_restart_database_and_server(self):
+        home = Path(self.enterContext(TemporaryDirectory(prefix="TopTest DB ")))
+        port = free_port()
+
+        def start():
+            return TestClient(create_app(url="", home=home, db_port=port))
+
+        credentials = {k: VALID[k] for k in ("username", "password")}
+        with start() as client:
+            response = client.post("/api/registration", data=VALID)
+            self.assertEqual(response.status_code, 200)
+            token = client.post("/api/login", json=credentials).json()["token"]
+            h = {"X-Auth-Token": token}
+            first = client.post(
+                "/api/createPost",
+                headers=h,
+                data=POST,
+                files={"image": ("photo.png", photo())},
+            ).json()["item"]
+            second = client.post("/api/createPost", headers=h, data=POST).json()["item"]
+            updated = client.put(
+                f"/api/posts/{first['id']}",
+                headers=h,
+                data={**POST, "title": "После правки"},
+            ).json()
+            deleted = f"/api/posts/{second['id']}"
+            self.assertEqual(client.delete(deleted, headers=h).status_code, 204)
+        self.assertFalse((home / "pgdata" / "postmaster.pid").exists())
+        with start() as client:
             self.assertEqual(
-                new.post(
-                    "/api/login",
-                    json={"username": VALID["username"], "password": VALID["password"]},
-                ).status_code,
-                401,
+                client.post("/api/login", json=credentials).status_code, 200
             )
+            self.assertEqual(client.get("/api/posts", headers=h).json(), [updated])
+            self.assertEqual(updated["title"], "После правки")
+            self.assertEqual(client.get(first["mainImage"]["cdnUrl"]).content, photo())
+            self.assertEqual(client.get(deleted, headers=h).status_code, 404)
