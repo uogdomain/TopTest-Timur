@@ -105,9 +105,9 @@ header { border-bottom: 1px solid #e4e4e4 }
 nav, .page { width: min(1040px, 100% - 80px); margin-inline: auto }
 nav { display: flex; align-items: center; gap: 24px; height: 98px; font-size: 15px; font-weight: 600 }
 nav .logo { margin-right: auto }
-.add { width: 52px; position: relative; flex-shrink: 0 }
-.add::after, .add::before { content: ''; width: 20px; height: 2px; position: absolute; background: white; border-radius: 2px }
-.add::after { transform: rotate(90deg) }
+.add { width: 52px; flex-shrink: 0; padding: 0 }
+.add span, .empty .button span { font: 400 26px/1 Arial, sans-serif }
+.empty .button { gap: 10px }
 .page { padding: 46px 0 80px }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; margin-top: 36px }
 .card h2 { margin-top: 13px; font-size: clamp(18px, 1.8vw, 24px); letter-spacing: -.025em }

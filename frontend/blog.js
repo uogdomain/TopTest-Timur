@@ -6,7 +6,7 @@ function frame(feed = false) {
   const nav = app.querySelector('nav');
   if (feed) {
     nav.insertAdjacentHTML('beforeend', '<button class="link">Выйти</button>' +
-      '<a class="button add" aria-label="Создать пост" href="/posts/new" title="Создать пост"></a>');
+      '<a class="button add" aria-label="Создать пост" href="/posts/new" title="Создать пост"><span aria-hidden="true">+</span></a>');
     nav.querySelector('button').onclick = () => {
       sessionStorage.removeItem('toptest');
       location.replace('/login');
@@ -48,8 +48,8 @@ async function feed() {
   const grid = main.querySelector('section');
   if (!posts.length) {
     grid.className = 'empty';
-    grid.innerHTML = '<h2>Пока нет публикаций</h2><p class="muted">Нажмите + для создания поста</p>' +
-      '<a class="button" href="/posts/new">Создать пост</a>';
+    grid.innerHTML = '<h2>Пока нет публикаций</h2><p class="muted">Опубликуйте первый пост в блоге.</p>' +
+      '<a class="button" href="/posts/new"><span aria-hidden="true">+</span>Создать пост</a>';
     return;
   }
   grid.replaceChildren();
