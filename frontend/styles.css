@@ -60,3 +60,36 @@ input[aria-invalid=true], textarea[aria-invalid=true] { border-color: var(--erro
   .logo { font-size: 22px }
   form { gap: 22px }
 }
+
+.auth { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100svh }
+.brand {
+  background: #111; color: white; position: sticky; top: 0; height: 100svh;
+  display: grid; align-items: center; padding: 0 clamp(32px, 4.45vw, 88px);
+}
+.brand .logo { position: absolute; top: 5.4vh; left: clamp(32px, 4.45vw, 88px); font-size: 28px }
+.pitch { font-size: clamp(44px, 5vw, 88px); line-height: 1.16; letter-spacing: -.025em; font-weight: 750 }
+.pitch p { font-size: 18px; font-weight: 400; color: #b7b7b7; margin-top: 26px; letter-spacing: normal }
+.panel { padding: 42px 32px; display: grid; place-items: center }
+.panel > div { width: min(100%, 440px); min-width: 0 }
+.panel form { margin-top: 32px }
+.panel .submit { margin-top: 10px }
+.panel .muted { margin-top: 10px }
+.signup form { gap: 16px; margin-top: 24px }
+.switch { margin-top: 18px; text-align: center; font-size: 14px }
+.switch a { font-weight: 600 }
+.control { position: relative }
+#password { padding-right: 50px }
+.eye { position: absolute; inset: 3px 4px 3px auto; width: 44px; background: url(eye.svg) center no-repeat }
+.eye.visible::after { content: ''; display: block; width: 22px; border-bottom: 2px solid #666; transform: rotate(45deg); margin: auto }
+.key { width: 100%; margin-top: 28px; display: flex; padding: 20px; align-items: center; gap: 12px; background: #f5f5f5; border-radius: 8px }
+.credentials { margin-top: 15px; line-height: 2; white-space: pre-wrap }
+.panel a.button { width: 100%; margin-top: 28px }
+@media (max-width: 760px) {
+  .auth { display: block }
+  .brand { position: static; height: auto; padding: 22px 20px 0; color: #111; background: white }
+  .brand .logo { position: static; font-size: 22px }
+  .pitch { display: none }
+  .panel { padding: 36px 20px }
+  .panel:not(.signup) { min-height: 76svh }
+  .signup form { gap: 14px }
+}
