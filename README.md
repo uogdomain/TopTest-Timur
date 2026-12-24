@@ -2,7 +2,18 @@
 
 TopTest позволяет зарегистрироваться, войти в аккаунт и публиковать записи с фотографиями. Сервер на FastAPI хранит аккаунты и посты в PostgreSQL, а файлы изображений на локальном диске. [Веб-интерфейс](frontend/) и Swagger UI работают на одном сервере. HTML, CSS, JavaScript и шрифт Manrope поставляются вместе с приложением. Отдельная сборка фронтенда не требуется.
 
-[Порядок демонстрации](docs/demo.md) · [Allure](#allure) · [Результаты проверок](docs/coverage.md) · [История изменений](https://github.com/uogdomain/TopTest-Timur/commits/main/)
+[Демонстрация по шагам](docs/demo.md) · [Результаты проверок](docs/coverage.md) · [История коммитов](https://github.com/uogdomain/TopTest-Timur/commits/main/)
+
+| Материал | Что открыть |
+| --- | --- |
+| Разработка и тестирование блога | [PDF](docs/materials/TopTest_report.pdf) · [Word](https://github.com/uogdomain/TopTest-Timur/raw/refs/heads/main/docs/materials/TopTest_report.docx) · Allure на стр. 8, PostgreSQL на стр. 9 |
+| Видео, 2 мин 05 с | [Скачать MP4](https://github.com/uogdomain/TopTest-Timur/raw/refs/heads/main/docs/materials/TopTest_demo.mp4) · [Время начала каждого раздела](docs/demo.md#видео) |
+| Allure, 47 из 47 проверок | [Скачать ZIP](https://github.com/uogdomain/TopTest-Timur/raw/refs/heads/main/docs/materials/TopTest_Allure.zip) · [Сводка](docs/materials/Allure-overview.png) · [Журнал тестов](docs/materials/Tests.png) |
+| Playwright | [Блог при 1440 px](docs/materials/Allure-E2E-1440.png) · [Пост при 360 px](docs/materials/Allure-E2E-360.png) · 48 снимков в архиве Allure |
+| PostgreSQL | [Запрос](docs/posts.sql) · [Выборка до и после перезапуска](docs/materials/PostgreSQL.txt) · [Проверка по времени запуска](docs/materials/PostgreSQL.png) |
+| Спринт | [Доска Jira](https://sorrow13soul.atlassian.net/jira/software/projects/TOP/boards/2) · [График сгорания](docs/materials/TopTest_burndown.png) |
+
+Для просмотра Allure распакуйте ZIP и откройте `index.html` в браузере. В папке `playwright` находятся снимки шагов. Для просмотра отчёта установка программ не требуется.
 
 ## Локальный запуск
 
