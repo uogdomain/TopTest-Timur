@@ -91,7 +91,8 @@ export function photoPicker(avatar, previous = '') {
       thumb.replaceChildren(img);
     }
     remove.hidden = !src && !error.textContent;
-    remove.textContent = src ? 'Удалить' : 'Сбросить';
+    remove.textContent = error.textContent ? 'Сбросить' : 'Удалить';
+    remove.ariaLabel = error.textContent ? 'Сбросить ошибку' : 'Удалить фото';
     box.querySelector('.caption').textContent = src ? 'Заменить фото' :
       avatar ? 'Загрузить фотографию' : 'Выберите фото или перетащите сюда';
     box.querySelector('small').textContent = 'Необязательно · PNG, JPG, JPEG до 2 МБ';
@@ -113,8 +114,8 @@ export function photoPicker(avatar, previous = '') {
     choose(e.dataTransfer.files[0]);
   };
   remove.onclick = () => {
+    if (!error.textContent) removed = true;
     file = null;
-    removed = true;
     error.textContent = '';
     refresh();
   };

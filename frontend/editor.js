@@ -52,7 +52,15 @@ export function editor(main, post, saved, failed) {
   );
   onSubmit(form, async report => {
     const body = new FormData(form);
-    if ([...body.values()].some(value => !value.trim())) return report('Невозможно создать пустой пост');
+    const missing = [...body.keys()].filter(name => !body.get(name).trim());
+    if (missing.length) {
+      if (!post) return report('Невозможно создать пустой пост');
+      for (const name of missing) {
+        form.elements[name].setAttribute('aria-invalid', 'true');
+        document.getElementById(name + '-error').textContent = 'Это значение не должно быть пустым';
+      }
+      return report('Заполните обязательные поля');
+    }
     if (!photo.append(body)) return;
     try {
       const result = post ? await api('posts/' + post.id, 'PUT', body) :

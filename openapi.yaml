@@ -291,8 +291,8 @@ paths:
       tags:
       - Блог
       operationId: listPosts
-      summary: Получить блог
-      description: Возвращает посты от новых к старым.
+      summary: Получить список постов
+      description: После входа доступны посты всех авторов от новых к старым.
       responses:
         '200':
           description: Массив постов
