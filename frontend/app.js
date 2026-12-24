@@ -5,6 +5,9 @@ const path = location.pathname;
 if (path === '/' || path === '/login' || path === '/registration') {
   if (session) location.replace('/blog');
   else auth(path === '/registration');
+} else {
+  const { blog } = await import("./blog.js");
+  await blog(path);
 }
 
 // Do not restore passwords or a signed-out user's private screens from history.

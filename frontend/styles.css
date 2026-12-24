@@ -93,3 +93,42 @@ input[aria-invalid=true], textarea[aria-invalid=true] { border-color: var(--erro
   .panel:not(.signup) { min-height: 76svh }
   .signup form { gap: 14px }
 }
+
+header { border-bottom: 1px solid #e4e4e4 }
+nav, .page { width: min(1040px, 100% - 80px); margin-inline: auto }
+nav { display: flex; align-items: center; gap: 24px; height: 98px; font-size: 15px; font-weight: 600 }
+nav .logo { margin-right: auto }
+.add { width: 52px; position: relative; flex-shrink: 0 }
+.add::after, .add::before { content: ''; width: 20px; height: 2px; position: absolute; background: white; border-radius: 2px }
+.add::after { transform: rotate(90deg) }
+.page { padding: 46px 0 80px }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; margin-top: 36px }
+.card h2 { margin-top: 13px; font-size: clamp(18px, 1.8vw, 24px); letter-spacing: -.025em }
+.cover {
+  display: grid; place-items: center; aspect-ratio: 1.72; position: relative;
+  color: #777; background: #f3f3f3; font-size: 14px; border-radius: 8px; overflow: hidden;
+}
+.cover img { display: block; position: absolute; width: 100%; height: 100%; object-fit: cover; transition: transform .25s }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:hover img { transform: scale(1.025) }
+}
+.empty { text-align: center; padding: 15vh 0 }
+.empty p { margin-top: 8px }
+.empty .button { margin-top: 24px }
+article { max-width: 860px; margin: auto }
+time { color: var(--muted) }
+article h1 { font-size: clamp(30px, 4vw, 48px); margin: 14px 0 28px }
+article .cover { aspect-ratio: 2; margin-bottom: 30px }
+article .cover img { object-fit: contain }
+.content { font-size: 19px; line-height: 1.75; white-space: pre-wrap }
+@media (max-width: 760px) {
+  nav, .page { width: calc(100% - 32px) }
+  nav { height: 76px; gap: 16px; font-size: 14px }
+  .page { padding: 28px 0 48px }
+  .grid { gap: 26px 12px; margin-top: 24px }
+  .card h2 { font-size: 15px; line-height: 1.35; margin-top: 9px }
+  .cover { aspect-ratio: 1.33; font-size: 12px }
+  article h1 { margin: 10px 0 20px }
+  article .cover { aspect-ratio: 1.5; margin-bottom: 20px }
+  .content { font-size: 17px }
+}
