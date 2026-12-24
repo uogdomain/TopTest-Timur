@@ -27,9 +27,13 @@
 
 [Результаты и воспроизведение ошибок](coverage.md) · [Юнит-тесты](../test_unit.py) · [Проверки API](../test_api.py) · [Проверки сайта](../check_frontend.py)
 
-## 4. Проект и документация
+## 4. Отчёт Allure
 
-- [Доска Jira](https://sorrow13soul.atlassian.net/jira/software/projects/TOP/boards/2) и [бэклог](https://sorrow13soul.atlassian.net/jira/software/projects/TOP/boards/2/backlog). Откройте спринт «TopTest Исаулов Тимур Спринт 1». Покажите историю, связанные задачи, критерии готовности и снимки интерфейса. Для графика сгорания выберите отчёты доски и текущий спринт.
+Выполните `bash start.sh allure` заранее. [Условия запуска](../README.md#allure). Для показа достаточно скачать и открыть `.local/allure-report/index.html`. На первом экране видны число тестов и доля успешных проверок. В разделе «Тест сюиты» откройте «Блог в Chromium» и тест 360 px. Разверните шаг «Открыть созданный пост», затем вложение detail. Сравните с тем же шагом при 1440 px. Отдельно откройте Swagger UI и проверьте статус сценария. Процент успешных тестов в Allure и доля проверенных строк кода в coverage.py измеряют разные вещи.
+
+## 5. Проект и документация
+
+- [Доска Jira](https://sorrow13soul.atlassian.net/jira/software/projects/TOP/boards/2) и [бэклог](https://sorrow13soul.atlassian.net/jira/software/projects/TOP/boards/2/backlog). Откройте спринт «TopTest Исаулов Тимур Спринт 1». Покажите историю, связанные задачи, критерии готовности и снимки интерфейса. График сгорания по истории статусов и оценкам задач приложен к [эпику блога](https://sorrow13soul.atlassian.net/browse/TOP-10?attachmentId=10200).
 - [История Git](https://github.com/uogdomain/TopTest-Timur/commits/main/) и [ветки](https://github.com/uogdomain/TopTest-Timur/branches). Откройте изменения формы, тесты, запрос к базе и README.
 - [Swagger UI](http://localhost:8000/docs). В Codespaces добавьте `/docs` к адресу приложения. Выполните `GET /health`, покажите ответ PostgreSQL и методы [OpenAPI](../openapi.yaml). Порядок авторизации приведён в [README](../README.md).
 - [ER-диаграмма](TopTest-ER-BW.png) и [схема создания поста](createPost.png). Сопоставьте таблицы с SQL и путь запроса от браузера до базы.

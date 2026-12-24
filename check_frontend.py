@@ -39,7 +39,7 @@ def landscape(page, variant):
     }
 
 
-def check(page, base, width, directory):
+def check(page, base, width, directory, on_shot=None):
     page.set_viewport_size({"width": width, "height": 960 if width > 360 else 800})
     page.set_default_timeout(10000)
     errors, requests = [], []
@@ -53,7 +53,17 @@ def check(page, base, width, directory):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
         assert not errors, errors
         if directory:
-            page.screenshot(path=directory / f"{name}-{width}.png", full_page=True)
+            path = directory / f"{name}-{width}.png"
+            image = page.screenshot(
+                path=path,
+                full_page=True,
+                mask_color="#303030",
+                mask=[loc("#phone, #password, .credentials")]
+                if name in {"duplicate", "bad-login"}
+                else [],
+            )
+            if on_shot:
+                on_shot(name, image)
 
     def fill(**data):
         for key, value in data.items():
@@ -143,10 +153,12 @@ def check(page, base, width, directory):
     submit()
     expect(loc("#username-error")).to_contain_text("уникальным")
     expect(loc("#phone-error")).to_contain_text("уникальным")
+    shot("duplicate")
     loc("a[href='/login']").click()
     fill(username=VALID["username"], password="wrong")
     submit()
     expect(loc(".result")).to_have_text("Проверьте логин и пароль")
+    shot("bad-login")
     page.route("**/api/login", lambda r: r.fulfill(status=503, body="offline"), times=1)
     submit()
     expect(loc(".result")).to_have_text("Ошибка. Попробуйте еще раз позже")
@@ -203,6 +215,7 @@ def check(page, base, width, directory):
     submit()
     expect(loc("article .cover")).to_have_text("Без фотографии")
     expect(loc(".content b")).to_have_count(0)
+    shot("no-photo")
     first_url = page.url
     token = page.evaluate("JSON.parse(sessionStorage.toptest).token")
     headers = {"X-Auth-Token": token}
@@ -239,6 +252,7 @@ def check(page, base, width, directory):
         "data:image/png;base64," + b64encode(photo["buffer"]).decode(),
     )
     loc(".thumb img").wait_for()
+    shot("ready-to-publish")
     requests.clear()
     submit()
     loc("article").wait_for()
@@ -280,6 +294,7 @@ def check(page, base, width, directory):
     expect(loc("article img")).to_have_attribute("src", old_src)
     page.reload()
     expect(loc("article h1")).to_have_text("Склоны в тумане")
+    shot("saved-edit")
     expect(loc("article img")).to_have_attribute("src", old_src)
     loc(".actions a").click()
     fill(title="Утро над озером")
@@ -315,6 +330,7 @@ def check(page, base, width, directory):
     page.wait_for_url(base + "/blog")
     expect(loc(".card")).to_have_count(8)
     expect(loc(".card").first).to_contain_text("Утро над озером")
+    shot("reader-feed")
     loc(".card").first.click()
     loc("article").wait_for()
     assert page.url == url
@@ -323,6 +339,7 @@ def check(page, base, width, directory):
     expect(loc(".actions")).to_have_count(0)
     page.goto(url + "/edit")
     expect(loc("h1")).to_contain_text("Только автор")
+    shot("owner-only")
     page.goto(base + "/posts/new")
     fill(
         title="Горная тропа",
@@ -346,6 +363,7 @@ def check(page, base, width, directory):
     loc("dialog .button").click()
     expect(loc(".card")).to_have_count(8)
     expect(page.get_by_text("Утро над озером")).to_have_count(0)
+    shot("after-delete")
     page.goto(url)
     expect(loc("h1")).to_have_text("Такого поста не существует")
     shot("missing")
