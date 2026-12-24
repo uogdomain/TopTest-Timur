@@ -78,7 +78,14 @@ input[aria-invalid=true], textarea[aria-invalid=true] { border-color: var(--erro
 .switch { margin-top: 18px; text-align: center; font-size: 14px }
 .switch a { font-weight: 600 }
 .control { position: relative }
-#password { padding-right: 50px }
+#password { padding-right: 52px }
+/* Edge adds its own reveal control when the user types. */
+#password::-ms-reveal { display: none }
+#password::-ms-clear { display: none }
+#password-hint { display: block; margin-top: 5px }
+#password-error:not(:empty) + #password-hint { display: none }
+#birthDay::-webkit-calendar-picker-indicator { cursor: pointer }
+#birthDay { cursor: pointer; min-width: 0; appearance: auto }
 .eye { position: absolute; inset: 3px 4px 3px auto; width: 44px; background: url(eye.svg) center no-repeat }
 .eye.visible::after { content: ''; display: block; width: 22px; border-bottom: 2px solid #666; transform: rotate(45deg); margin: auto }
 .key { width: 100%; margin-top: 28px; display: flex; padding: 20px; align-items: center; gap: 12px; background: #f5f5f5; border-radius: 8px }

@@ -67,7 +67,7 @@ export function auth(register) {
   panel.querySelector('h1').textContent = title;
   form.querySelector('button').textContent = register ? 'Зарегистрироваться' : 'Войти';
   panel.querySelector('.switch').innerHTML = register ?
-    'Уже есть аккаунт? <a href="/login">Войти</a>' : 'Нет аккаунта? <a href="/registration">Зарегистрироваться</a>';
+    'Уже есть аккаунт? <a href="/login">Войти</a>' : 'Нет аккаунта? <a href="/registration">Регистрация</a>';
   const fields = {};
   const avatar = register && photoPicker(true);
   if (register) {
@@ -82,6 +82,16 @@ export function auth(register) {
   if (register) {
     fields.phone = field('phone', 'Телефон', '+7XXXXXXXXXX', 'tel', 'tel');
     fields.birthDay = field('birthDay', 'Дата рождения', '', 'date', 'bday');
+    const date = fields.birthDay.input;
+    date.addEventListener('click', () => {
+      // Keep native keyboard and touch input if the browser owns the picker.
+      if (typeof date.showPicker !== 'function') return;
+      try {
+        date.showPicker();
+      } catch (error) {
+        if (!(error instanceof DOMException)) throw error;
+      }
+    });
   }
   fields.password = field('password', 'Пароль', register ? 'Придумайте пароль' : 'Введите пароль',
     'password', register ? 'new-password' : 'current-password');
@@ -90,13 +100,23 @@ export function auth(register) {
   toggle.type = 'button';
   toggle.className = 'eye';
   toggle.ariaLabel = 'Показать пароль';
+  toggle.setAttribute('aria-controls', password.id);
+  toggle.setAttribute('aria-pressed', 'false');
   toggle.onclick = () => {
     const show = password.type === 'password';
     password.type = show ? 'text' : 'password';
     toggle.ariaLabel = show ? 'Скрыть пароль' : 'Показать пароль';
+    toggle.setAttribute('aria-pressed', String(show));
     toggle.classList.toggle('visible', show);
   };
   password.after(toggle);
+  if (register) {
+    const hint = document.createElement('small');
+    hint.id = 'password-hint';
+    hint.textContent = '8–12 символов, заглавная и строчная латинские буквы, цифра и спецсимвол.';
+    fields.password.box.append(hint);
+    password.setAttribute('aria-describedby', 'password-hint password-error');
+  }
   form.querySelector('.submit').before(...Object.values(fields).map(f => f.box));
   window.addEventListener('pagehide', () => { password.value = ''; }, { once: true });
   onSubmit(form, async report => {
