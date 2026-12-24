@@ -21,6 +21,7 @@ from PIL import Image
 from app.db import connect
 from app.localdb import database
 from main import create_app
+from show_posts import select_posts
 from test_validation import VALID
 
 
@@ -351,6 +352,71 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(
             self.client.get(second["mainImage"]["cdnUrl"]).status_code, 200
         )
+
+    def test_shared_feed_and_post_selection(self):
+        owner = self.token()
+        self.register({**VALID, "username": "second", "phone": "+79000000042"})
+        other = {"X-Auth-Token": self.login(username="second").json()["token"]}
+        first = self.send(owner).json()["item"]
+        second = self.send(
+            other,
+            {**POST, "title": "Вторая запись"},
+            ("image.jpeg", photo("JPEG"), "image/jpeg"),
+        ).json()["item"]
+        self.assertNotEqual(first["authorId"], second["authorId"])
+        for headers in (owner, other):
+            self.assertEqual(
+                self.client.get("/api/posts", headers=headers).json(), [second, first]
+            )
+        with psycopg.connect(self.url) as conn:
+            rows = select_posts(conn)
+        self.assertEqual(
+            rows[0][:4],
+            (
+                second["id"],
+                second["title"],
+                second["authorId"],
+                second["mainImage"]["id"],
+            ),
+        )
+        self.assertEqual(
+            rows[1][:4], (first["id"], first["title"], first["authorId"], None)
+        )
+
+    def test_post_sort_by_date_then_id(self):
+        h = self.token()
+        for title in ("Первый", "Второй", "Третий"):
+            self.send(h, {**POST, "title": title})
+        with connect(self.url) as conn:
+            conn.execute(
+                "UPDATE posts SET created_at = CASE WHEN id = 1 THEN DATE '2026-12-20' ELSE DATE '2026-12-19' END"
+            )
+        self.assertEqual(
+            [p["id"] for p in self.client.get("/api/posts", headers=h).json()],
+            [1, 3, 2],
+        )
+
+    def test_edit_limits_preserve_image(self):
+        h = self.token()
+        original = self.send(h, POST, ("photo.png", photo(), "image/png")).json()[
+            "item"
+        ]
+        for key, limit in (("title", 40), ("description", 100), ("content", 1000)):
+            bad = self.send(
+                h, {**POST, key: "Я" * (limit + 1)}, path="/api/posts/1", method="PUT"
+            )
+            self.assertEqual(bad.status_code, 400)
+            self.assertEqual(
+                self.client.get("/api/posts/1", headers=h).json(), original
+            )
+        valid = self.send(
+            h,
+            {"title": "Я" * 40, "description": "Я" * 100, "content": "Я" * 1000},
+            path="/api/posts/1",
+            method="PUT",
+        )
+        self.assertEqual(valid.status_code, 200)
+        self.assertEqual(valid.json()["mainImage"], original["mainImage"])
 
     def test_update_and_delete(self):
         h = self.token()
