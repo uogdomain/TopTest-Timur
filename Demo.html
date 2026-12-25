@@ -7,23 +7,38 @@
 *{box-sizing:border-box}body{margin:0 auto;width:min(1140px,91%);font-family:Arial,Helvetica,sans-serif;color:#141414;font-size:16px;line-height:1.45}a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}a:hover{text-decoration-thickness:2px}header,footer,.links,.row,.main{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header{padding:21px 0;border-bottom:1px solid #222}header b{font-size:21px;letter-spacing:-.7px}small,.tag{font-size:13px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:#575757}
 .main{display:grid;grid-template-columns:0.95fr 1.15fr;padding:34px 0 25px;gap:4%}h1{font-size:clamp(35px,4vw,60px);letter-spacing:-.05em;line-height:1.02;margin:16px 0}p{margin:8px 0;color:#505050}video{display:block;width:100%;aspect-ratio:16 / 9;background:#080808;border-radius:10px}nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}nav a{font-size:16px;font-weight:bold;text-decoration:none;padding:11px 20px;border-radius:7px;border:1px solid #111}nav a:first-child,nav a:hover{color:white;background:#151515}nav a:first-child:hover{background:#404040}
-.timeline{display:flex;gap:4px;justify-content:space-between;flex-wrap:wrap;padding:6px 0 25px}button{border:none;background:#f2f2f2;color:#333;border-radius:5px;font:inherit;font-size:14px;padding:8px 12px;cursor:pointer}button:hover{background:#181818;color:white}button b{margin-right:6px;font-variant-numeric:tabular-nums}a:focus-visible,button:focus-visible{outline:3px solid #3881ff;outline-offset:3px}
+.timeline{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:6px 0 25px}button{border:none;background:#f2f2f2;color:#333;border-radius:5px;font:inherit;font-size:14px;padding:9px 3px;cursor:pointer}button:hover{background:#181818;color:white}button b{margin-right:4px;font-variant-numeric:tabular-nums}a:focus-visible,button:focus-visible{outline:3px solid #3881ff;outline-offset:3px}
 .row{border-top:1px solid #d5d5d5;padding:17px 0}.row h2{font-size:21px;letter-spacing:-.5px;margin:0 0 3px}.row p{font-size:15px;margin:0}.links{justify-content:flex-start;gap:9px 22px}.links a{white-space:nowrap}footer{margin:6px 0 25px;padding-top:20px;border-top:1px solid #222;font-size:14px}footer p{font-size:13px}
-@media(max-width:850px){.main{grid-template-columns:1fr;gap:22px;padding-top:14px}.timeline{justify-content:flex-start;gap:7px}.main h1{font-size:40px}.row{align-items:flex-start;flex-direction:column}nav{margin-top:15px}.tag,small{font-size:11px}nav a{padding:10px 14px}header{padding:14px 0}.links{font-size:15px}}
+@media(max-width:1200px){.timeline{grid-template-columns:repeat(4,1fr)}}@media(max-width:620px){.timeline{grid-template-columns:repeat(2,1fr)}}@media(max-width:850px){.main{grid-template-columns:1fr;gap:22px;padding-top:14px}.timeline{justify-content:flex-start;gap:7px}.main h1{font-size:40px}.row{align-items:flex-start;flex-direction:column}nav{margin-top:15px}.tag,small{font-size:11px}nav a{padding:10px 14px}header{padding:14px 0}.links{font-size:15px}}
 </style>
-<header><b>TopTest</b><small>Исаулов Тимур &nbsp; / &nbsp; 24.12.2026</small></header>
+<header><b>TopTest</b><small>Исаулов Тимур &nbsp; / &nbsp; 25.12.2026</small></header>
 <main>
 <section class="main">
 <div>
 <div class="tag">FastAPI &nbsp; / &nbsp; PostgreSQL &nbsp; / &nbsp; Playwright</div>
 <h1>Блог с фотографиями</h1>
-<p>Регистрация, вход, публикация и управление записями. Видео без звука, 2 мин 05 с.</p>
+<p>От регистрации до проверки поста в PostgreSQL. Видео без звука, 2 мин 55 с.</p>
 <nav><a href="docs/materials/Allure.html">Allure ↗</a><a href="docs/materials/TopTest_report.pdf">PDF</a><a href="docs/materials/TopTest_report.docx" download>Word</a><a href="docs/materials/TopTest_demo.mp4">MP4</a></nav>
 </div>
 <video id="film" controls playsinline preload="metadata" aria-label="Демонстрация блога" poster="docs/materials/Cover.jpg" src="docs/materials/TopTest_demo.mp4"></video>
 </section>
 <div class="timeline" aria-label="Разделы видео">
-<button data-time="9.2"><b>00:09</b> Регистрация</button><button data-time="20"><b>00:20</b> Пост</button><button data-time="57.2"><b>00:57</b> Swagger</button><button data-time="68.4"><b>01:08</b> База и SQL</button><button data-time="84.4"><b>01:24</b> Юнит-тесты</button><button data-time="95.2"><b>01:35</b> E2E</button><button data-time="101.6"><b>01:42</b> Jira</button><button data-time="113.2"><b>01:53</b> Git</button>
+<button data-time="9.2"><b>00:09</b> Сервер</button>
+<button data-time="15"><b>00:15</b> Регистрация</button>
+<button data-time="29.76"><b>00:29</b> Вход</button>
+<button data-time="34.6"><b>00:34</b> Публикация</button>
+<button data-time="50.56"><b>00:50</b> Лента</button>
+<button data-time="55.4"><b>00:55</b> Правка</button>
+<button data-time="71.24"><b>01:11</b> Swagger</button>
+<button data-time="80.76"><b>01:20</b> ER-схема</button>
+<button data-time="85.56"><b>01:25</b> SQL</button>
+<button data-time="93.16"><b>01:33</b> Перезапуск</button>
+<button data-time="100.36"><b>01:40</b> Юнит-тесты</button>
+<button data-time="118.96"><b>01:58</b> E2E</button>
+<button data-time="131.76"><b>02:11</b> Allure</button>
+<button data-time="145.8"><b>02:25</b> Jira</button>
+<button data-time="156.8"><b>02:36</b> График</button>
+<button data-time="163.6"><b>02:43</b> Git</button>
 </div>
 <section class="row"><div><h2>47 из 47 проверок пройдены</h2><p>19 юнит-тестов, 25 тестов API, 2 сценария блога и 1 проверка Swagger UI.</p></div>
 <div class="links"><a href="docs/materials/Allure-overview.png">Сводка Allure</a><a href="docs/materials/Tests.png">Покрытие</a><a href="docs/materials/TopTest_Allure.zip" download>Архив тестов</a></div></section>
